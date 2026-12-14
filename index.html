@@ -341,19 +341,31 @@
         <span class="title">Flutes</span>
         <div class="ctl">
           <div class="ctl-head"><label for="pitch">Pitch</label><input type="number" class="val" id="pitchV" aria-label="Pitch value"></div>
-          <input type="range" id="pitch" min="6" max="240" value="36">
+          <input type="range" id="pitch" min="6" max="240" value="28">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="jitter">Width jitter</label><input type="number" class="val" id="jitterV" aria-label="Width jitter value"></div>
+          <input type="range" id="jitter" min="0" max="100" value="30">
         </div>
         <div class="ctl">
           <div class="ctl-head"><label for="gap">Fillet</label><input type="number" class="val" id="gapV" aria-label="Fillet value"></div>
-          <input type="range" id="gap" min="0" max="40" value="6">
+          <input type="range" id="gap" min="0" max="40" value="3">
         </div>
         <div class="ctl">
           <div class="ctl-head"><label for="curve">Curvature</label><input type="number" class="val" id="curveV" aria-label="Curvature value"></div>
-          <input type="range" id="curve" min="0" max="100" value="70">
+          <input type="range" id="curve" min="0" max="100" value="75">
         </div>
         <div class="ctl">
           <div class="ctl-head"><label for="refr">Refraction</label><input type="number" class="val" id="refrV" aria-label="Refraction value"></div>
-          <input type="range" id="refr" min="0" max="100" value="45">
+          <input type="range" id="refr" min="0" max="100" value="50">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="scatter">Scatter</label><input type="number" class="val" id="scatterV" aria-label="Scatter value"></div>
+          <input type="range" id="scatter" min="0" max="100" value="15">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="wave">Wave</label><input type="number" class="val" id="waveV" aria-label="Wave value"></div>
+          <input type="range" id="wave" min="0" max="100" value="12">
         </div>
         <div class="ctl">
           <div class="ctl-head"><label for="offset">Offset</label><input type="number" class="val" id="offsetV" aria-label="Offset value"></div>
@@ -365,19 +377,23 @@
         <span class="title">Light</span>
         <div class="ctl">
           <div class="ctl-head"><label for="light">Angle</label><input type="number" class="val" id="lightV" aria-label="Light angle value"></div>
-          <input type="range" id="light" min="-80" max="80" value="20">
+          <input type="range" id="light" min="-80" max="80" value="25">
         </div>
         <div class="ctl">
           <div class="ctl-head"><label for="highlight">Highlight</label><input type="number" class="val" id="highlightV" aria-label="Highlight value"></div>
-          <input type="range" id="highlight" min="0" max="100" value="55">
+          <input type="range" id="highlight" min="0" max="100" value="50">
         </div>
         <div class="ctl">
           <div class="ctl-head"><label for="shadow">Shadow</label><input type="number" class="val" id="shadowV" aria-label="Shadow value"></div>
-          <input type="range" id="shadow" min="0" max="100" value="45">
+          <input type="range" id="shadow" min="0" max="100" value="40">
         </div>
         <div class="ctl">
           <div class="ctl-head"><label for="gloss">Gloss</label><input type="number" class="val" id="glossV" aria-label="Gloss value"></div>
-          <input type="range" id="gloss" min="0" max="100" value="60">
+          <input type="range" id="gloss" min="0" max="100" value="70">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="seam">Seam lines</label><input type="number" class="val" id="seamV" aria-label="Seam lines value"></div>
+          <input type="range" id="seam" min="0" max="100" value="45">
         </div>
       </div>
 
@@ -385,11 +401,15 @@
         <span class="title">Finish</span>
         <div class="ctl">
           <div class="ctl-head"><label for="frost">Frost</label><input type="number" class="val" id="frostV" aria-label="Frost value"></div>
-          <input type="range" id="frost" min="0" max="40" value="0">
+          <input type="range" id="frost" min="0" max="40" value="2">
         </div>
         <div class="ctl">
           <div class="ctl-head"><label for="grain">Grain</label><input type="number" class="val" id="grainV" aria-label="Grain value"></div>
-          <input type="range" id="grain" min="0" max="100" value="0">
+          <input type="range" id="grain" min="0" max="100" value="12">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="fringe">Fringe</label><input type="number" class="val" id="fringeV" aria-label="Fringe value"></div>
+          <input type="range" id="fringe" min="0" max="100" value="10">
         </div>
       </div>
 
@@ -470,9 +490,9 @@ const S = {
   source: "gradient", orient: "vertical",
   gtype: "linear", angle: 35, ca: "#ff8f5a", cc: "#b347d9", cb: "#1b1740", useC: true,
   img: null, imgName: "", imgId: 0, contain: false, ground: "#000000",
-  pitch: 36, gap: 6, curve: 70, refr: 45, offset: 0,
-  light: 20, highlight: 55, shadow: 45, gloss: 60,
-  frost: 0, grain: 0,
+  pitch: 28, jitter: 30, gap: 3, curve: 75, refr: 50, scatter: 15, wave: 12, offset: 0,
+  light: 25, highlight: 50, shadow: 40, gloss: 70, seam: 45,
+  frost: 2, grain: 12, fringe: 10,
   cw: 720, ch: 720,
   seed: 42,
 };
@@ -585,91 +605,147 @@ function blurV(src,dst,W,H,r){
 }
 
 /* ---------------------------------------------------------------
+   Rib layout. Ribs are laid out left to right with widths that
+   drift around the pitch: a smooth noise over the rib index gives
+   the slow wide-to-narrow drift, a per-rib random term the rougher
+   variation. Returns the boundary positions in pixels.
+----------------------------------------------------------------*/
+function ribBounds(L,P){
+  const r=mulberry32(S.seed*131+7);
+  const J=S.jitter/100;
+  const nodes=[]; const node=i=>{ while(nodes.length<=i) nodes.push(r()*2-1); return nodes[i]; };
+  const bounds=[];
+  let x=-(S.offset/100)*P-P, i=0;
+  while(x<L && i<100000){
+    bounds.push(x);
+    const t=i/4, k=Math.floor(t), f=t-k, sm=f*f*(3-2*f);
+    const smooth=node(k)*(1-sm)+node(k+1)*sm;
+    const v=0.65*smooth+0.35*(r()*2-1);
+    x+=Math.max(2, P*(1+J*0.85*v)); i++;
+  }
+  bounds.push(x);
+  return bounds;
+}
+
+/* 1D smooth value noise, used for the wave along the ribs */
+function noise1D(seed){
+  const r=mulberry32(seed); const v=[];
+  const at=i=>{ while(v.length<=i) v.push(r()*2-1); return v[i]; };
+  return x=>{ const k=Math.floor(x), f=x-k, sm=f*f*(3-2*f); return at(k)*(1-sm)+at(k+1)*sm; };
+}
+
+/* ---------------------------------------------------------------
    Flute lookup. Everything about a rib depends only on the position
-   across the ribs, so refraction and lighting are solved once per
-   column (or row) and reused for every pixel along the rib.
+   across the ribs, so refraction, lighting and the along-rib wave
+   are solved once per column and reused for every pixel down it.
 
    Each rib is a cylindrical lens of normalised radius rho (1 = a
    half-cylinder, larger = flatter). Snell's law bends the view ray
    toward the rib centre; the Refraction slider scales how far the
    displaced ray travels before it meets the source, so low values
    gently squeeze and high values flip each rib into an inverted
-   compressed strip, like real reeded glass.
+   compressed strip, like real reeded glass. Fringe samples red and
+   blue with slightly different bends, like dispersion in glass.
 ----------------------------------------------------------------*/
-function fluteLUT(L,P){
-  const s0=new Int32Array(L), s1=new Int32Array(L), sf=new Float32Array(L), mul=new Float32Array(L), add=new Float32Array(L);
-  const gapFrac=S.gap/100;                              // fillet as a fraction of the pitch
-  const rho=1+Math.pow(1-S.curve/100,2)*6;              // 1 (round) .. 7 (flat)
-  const eta=1.5;                                        // glass
+function fluteLUT(L,H,P){
+  const sx=[new Float32Array(L),new Float32Array(L),new Float32Array(L)];   // per channel source column
+  const sy=new Float32Array(L), mul=new Float32Array(L), add=new Float32Array(L);
+  const gapFrac=S.gap/100;
+  const rho=1+Math.pow(1-S.curve/100,2)*6;
+  const eta=1.5;
   const phi=S.light*Math.PI/180;
   const lx=Math.sin(phi), ly=Math.cos(phi);
-  let hx=lx, hy=ly+1; const hl=Math.hypot(hx,hy); hx/=hl; hy/=hl;   // half vector (view = straight on)
+  let hx=lx, hy=ly+1; const hl=Math.hypot(hx,hy); hx/=hl; hy/=hl;
   const expo=4*Math.pow(2,S.gloss/20);
   const R=Math.pow(S.refr/100,1.4);
-  const off=S.offset/100*P;
+  const fr=S.fringe/100*0.35;
+  const seam=S.seam/100, seamW=Math.max(1,P*0.045);
   const edgeDark=1-S.shadow/100*0.8;
-  for(let i=0;i<L;i++){
-    const local=(((i+0.5+off)%P)+P)%P/P;                // 0..1 across one rib
-    const u=local*2-1;                                  // -1..1
-    let m,a,disp;
-    if(gapFrac>0 && Math.abs(u)>1-gapFrac){
-      m=edgeDark; a=0; disp=0;
-    } else {
-      const uu=u/(1-gapFrac);
-      const theta=Math.asin(Math.max(-1,Math.min(1,uu/rho)));
-      const nx=Math.sin(theta), ny=Math.cos(theta);
-      const diff=Math.max(0,nx*lx+ny*ly);
-      const spec=Math.pow(Math.max(0,nx*hx+ny*hy),expo);
-      m=1-S.shadow/100*(1-diff);
-      a=S.highlight/100*spec;
-      const thg=Math.asin(Math.sin(theta)/eta);          // inside the glass
-      const d=theta-thg;                                 // deviation inside
-      const dOut=Math.asin(Math.min(0.995,eta*Math.sin(d)));  // after the flat back face
-      disp=-R*P*(0.4*Math.tan(d)+Math.tan(dOut));
+  const scat=S.scatter/100*P;
+  const waveAmp=S.wave/100*P*3, wave=noise1D(S.seed*17+3), waveScale=1/(P*2.5);
+  const bounds=ribBounds(L,P);
+  const wrapX=v=>{ if(v<0) v=-v; if(v>L-1) v=2*(L-1)-v; return Math.max(0,Math.min(L-1,v)); };
+  const wrapY=v=>{ if(v<0) v=-v; if(v>H-1) v=2*(H-1)-v; return Math.max(0,Math.min(H-1,v)); };
+  for(let k=0;k<bounds.length-1;k++){
+    const b0=bounds[k], b1=bounds[k+1], w=b1-b0, c=(b0+b1)/2;
+    if(b1<=0 || b0>=L) continue;
+    const rr=mulberry32(S.seed*7919+k*104729+11);
+    const shiftX=scat*1.2*(rr()*2-1), shiftY=scat*0.4*(rr()*2-1);
+    for(let i=Math.max(0,Math.ceil(b0)); i<Math.min(L,Math.ceil(b1)); i++){
+      const px=i+0.5, u=(px-c)/(w/2);
+      let m,a,disp;
+      if(gapFrac>0 && Math.abs(u)>1-gapFrac){
+        m=edgeDark; a=0; disp=0;
+      } else {
+        const uu=u/(1-gapFrac);
+        const theta=Math.asin(Math.max(-1,Math.min(1,uu/rho)));
+        const nx=Math.sin(theta), ny=Math.cos(theta);
+        const diff=Math.max(0,nx*lx+ny*ly);
+        const spec=Math.pow(Math.max(0,nx*hx+ny*hy),expo);
+        m=1-S.shadow/100*(1-diff);
+        a=S.highlight/100*spec;
+        const thg=Math.asin(Math.sin(theta)/eta);
+        const d=theta-thg;
+        const dOut=Math.asin(Math.min(0.995,eta*Math.sin(d)));
+        disp=-R*w*(0.4*Math.tan(d)+Math.tan(dOut));
+      }
+      // seam lines: a sharp bright line on the flank facing the light, a dark one opposite
+      if(seam>0){
+        const dist=Math.min(px-b0,b1-px), side=px<c?-1:1, facing=side*lx;
+        const g=seam*Math.exp(-(dist*dist)/(seamW*seamW));
+        a+=g*(0.5+0.5*facing)*0.9;
+        m*=1-g*(0.5-0.5*facing)*0.7;
+      }
+      const base=px+disp+shiftX;
+      sx[1][i]=wrapX(base);
+      sx[0][i]=wrapX(px+disp*(1+fr)+shiftX);
+      sx[2][i]=wrapX(px+disp*(1-fr)+shiftX);
+      sy[i]=waveAmp*wave(px*waveScale)+shiftY;
+      mul[i]=m; add[i]=a*255;
     }
-    let sx=i+disp;
-    if(sx<0) sx=-sx;
-    if(sx>L-1) sx=2*(L-1)-sx;
-    sx=Math.max(0,Math.min(L-1,sx));
-    const f=Math.floor(sx);
-    s0[i]=f; s1[i]=Math.min(L-1,f+1); sf[i]=sx-f; mul[i]=m; add[i]=a*255;
   }
-  return {s0,s1,sf,mul,add};
+  return {sx,sy,mul,add,wrapY};
 }
 
-function compose(src,W,H,scale){
+/* Vertical ribs only; horizontal ribs transpose in and out */
+function composeV(src,W,H,scale){
   const out=new Uint8ClampedArray(W*H*4);
-  const vertical=S.orient==="vertical";
   const P=Math.max(2,S.pitch*scale);
-  const {s0,s1,sf,mul,add}=fluteLUT(vertical?W:H,P);
+  const {sx,sy,mul,add,wrapY}=fluteLUT(W,H,P);
+  const c0=new Int32Array(W*3), c1=new Int32Array(W*3), cf=new Float32Array(W*3);
+  for(let ch=0;ch<3;ch++) for(let x=0;x<W;x++){
+    const v=sx[ch][x], f=Math.floor(v); c0[ch*W+x]=f; c1[ch*W+x]=Math.min(W-1,f+1); cf[ch*W+x]=v-f;
+  }
   const grain=S.grain/100*56;
   const rnd=grain>0?mulberry32(S.seed):null;
-  if(vertical){
-    for(let y=0;y<H;y++){
-      const row=y*W;
-      for(let x=0;x<W;x++){
-        const i0=(row+s0[x])*4, i1=(row+s1[x])*4, f=sf[x], m=mul[x], a=add[x], o=(row+x)*4;
-        const n=rnd?(rnd()-0.5)*grain:0;
-        out[o]  =(src[i0]  +(src[i1]  -src[i0]  )*f)*m+a+n;
-        out[o+1]=(src[i0+1]+(src[i1+1]-src[i0+1])*f)*m+a+n;
-        out[o+2]=(src[i0+2]+(src[i1+2]-src[i0+2])*f)*m+a+n;
-        out[o+3]=255;
+  for(let y=0;y<H;y++){
+    const row=y*W;
+    for(let x=0;x<W;x++){
+      const yy=wrapY(y+sy[x]), y0=Math.floor(yy), y1=Math.min(H-1,y0+1), fy=yy-y0;
+      const r0=y0*W, r1=y1*W, m=mul[x], a=add[x], o=(row+x)*4;
+      const n=rnd?(rnd()-0.5)*grain:0;
+      for(let ch=0;ch<3;ch++){
+        const j=ch*W+x, x0=c0[j], x1=c1[j], f=cf[j];
+        const t0=src[(r0+x0)*4+ch]+(src[(r0+x1)*4+ch]-src[(r0+x0)*4+ch])*f;
+        const t1=src[(r1+x0)*4+ch]+(src[(r1+x1)*4+ch]-src[(r1+x0)*4+ch])*f;
+        out[o+ch]=(t0+(t1-t0)*fy)*m+a+n;
       }
-    }
-  } else {
-    for(let y=0;y<H;y++){
-      const r0=s0[y]*W, r1=s1[y]*W, f=sf[y], m=mul[y], a=add[y], row=y*W;
-      for(let x=0;x<W;x++){
-        const i0=(r0+x)*4, i1=(r1+x)*4, o=(row+x)*4;
-        const n=rnd?(rnd()-0.5)*grain:0;
-        out[o]  =(src[i0]  +(src[i1]  -src[i0]  )*f)*m+a+n;
-        out[o+1]=(src[i0+1]+(src[i1+1]-src[i0+1])*f)*m+a+n;
-        out[o+2]=(src[i0+2]+(src[i1+2]-src[i0+2])*f)*m+a+n;
-        out[o+3]=255;
-      }
+      out[o+3]=255;
     }
   }
   return out;
+}
+function transpose(src,W,H){
+  const out=new Uint8ClampedArray(src.length);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const i=(y*W+x)*4, o=(x*H+y)*4;
+    out[o]=src[i]; out[o+1]=src[i+1]; out[o+2]=src[i+2]; out[o+3]=255;
+  }
+  return out;
+}
+function compose(src,W,H,scale){
+  if(S.orient==="vertical") return composeV(src,W,H,scale);
+  return transpose(composeV(transpose(src,W,H),H,W,scale),H,W);
 }
 
 function renderTo(canvas,scale){
@@ -725,16 +801,21 @@ function setColour(id, hex){
 }
 bindRange("angle","angle",renderSwatches);
 bindRange("pitch","pitch");
+bindRange("jitter","jitter");
 bindRange("gap","gap");
 bindRange("curve","curve");
 bindRange("refr","refr");
+bindRange("scatter","scatter");
+bindRange("wave","wave");
 bindRange("offset","offset");
 bindRange("light","light");
 bindRange("highlight","highlight");
 bindRange("shadow","shadow");
 bindRange("gloss","gloss");
+bindRange("seam","seam");
 bindRange("frost","frost");
 bindRange("grain","grain");
+bindRange("fringe","fringe");
 bindRange("cw","cw");
 bindRange("ch","ch");
 bindRange("seed","seed");
@@ -846,14 +927,19 @@ document.getElementById("shuffle").onclick=()=>{
   const r=mulberry32(s);
   const pick=(lo,hi,step=1)=>Math.round((lo+r()*(hi-lo))/step)*step;
   setRange("seed", s);
-  setRange("pitch", pick(16,110));
-  setRange("gap", pick(0,16));
-  setRange("curve", pick(30,100));
-  setRange("refr", pick(10,90));
+  setRange("pitch", pick(14,90));
+  setRange("jitter", pick(0,70));
+  setRange("gap", pick(0,12));
+  setRange("curve", pick(40,100));
+  setRange("refr", pick(15,90));
+  setRange("scatter", pick(0,45));
+  setRange("wave", pick(0,40));
   setRange("light", pick(-50,50));
-  setRange("highlight", pick(25,85));
-  setRange("shadow", pick(25,70));
-  setRange("gloss", pick(20,90));
+  setRange("highlight", pick(25,80));
+  setRange("shadow", pick(20,65));
+  setRange("gloss", pick(30,95));
+  setRange("seam", pick(0,80));
+  setRange("fringe", pick(0,35));
 };
 
 /* --------------------------- Export -------------------------- */
