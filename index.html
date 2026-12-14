@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stria · Fluted glass for images and gradients</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='8,1 24,1 32,16 24,31 8,31 0,16' fill='%23b9adff'/%3E%3Cg fill='%2312130f'%3E%3Crect x='9' y='9' width='3.4' height='14' rx='1.7'/%3E%3Crect x='14.3' y='9' width='3.4' height='14' rx='1.7'/%3E%3Crect x='19.6' y='9' width='3.4' height='14' rx='1.7'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0a0b09;
+    --shell: #131410;
+    --card: #181915;
+    --raise: #1f201b;
+    --field: #22231d;
+    --line: #2b2c26;
+    --line-soft: #22231e;
+    --ink: #ecebe3;
+    --muted: #8f9188;
+    --faint: #5d5f58;
+    --accent: #b9adff;
+    --on-accent: #12130f;
+    --sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font: 13px/1.5 var(--sans);
+    color: var(--ink);
+    background: var(--bg);
+    padding: 12px;
+    height: 100vh;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; }
+  svg.i { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- Shell: sidebar surface with a raised work card ---------- */
+  .shell {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 296px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    border-radius: 28px;
+    background:
+      radial-gradient(120% 50% at 0% 0%, rgba(185,173,255,.09), transparent 60%),
+      radial-gradient(90% 40% at 100% 100%, rgba(120,140,255,.05), transparent 60%),
+      var(--shell);
+    border: 1px solid var(--line-soft);
+    overflow: hidden;
+    transition: grid-template-columns .25s ease;
+  }
+  body.collapsed .shell { grid-template-columns: 0 minmax(0, 1fr); }
+  body.collapsed .panel { visibility: hidden; }
+
+  /* ---------- Sidebar ---------- */
+  .panel {
+    grid-column: 1; grid-row: 1;
+    display: flex; flex-direction: column;
+    min-height: 0; min-width: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 20px 20px 8px; }
+  .logo {
+    width: 34px; height: 34px; display: grid; place-items: center;
+    background: var(--accent); color: var(--on-accent);
+    clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  }
+  .logo svg { width: 15px; height: 15px; }
+  .brand b { font-size: 14px; font-weight: 600; letter-spacing: -.01em; display: block; }
+  .brand span { font-size: 11.5px; color: var(--muted); display: block; margin-top: -1px; }
+
+  .scroll { flex: 1; overflow-y: auto; padding: 8px 20px 20px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .group { margin-top: 18px; }
+  .title { display: block; font-size: 12px; color: var(--muted); margin: 0 0 10px; font-weight: 500; }
+
+  .ctl { margin-bottom: 14px; }
+  .ctl-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+  .ctl-head label { font-size: 13px; font-weight: 500; }
+  input.val {
+    font: 500 11.5px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink);
+    width: 56px; text-align: right; padding: 5px 9px;
+    border: 1px solid transparent; border-radius: 99px; background: var(--field);
+    -moz-appearance: textfield;
+  }
+  input.val:hover { border-color: var(--line); }
+  input.val:focus { outline: none; border-color: var(--accent); }
+  input.val::-webkit-outer-spin-button, input.val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px; margin: 6px 0; border-radius: 99px; cursor: pointer;
+    background: linear-gradient(var(--accent), var(--accent)) 0 / var(--p, 50%) 100% no-repeat, var(--line);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--ink); border: 4px solid var(--shell); box-shadow: 0 0 0 1px var(--line);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--ink); border: 4px solid var(--shell); box-shadow: 0 0 0 1px var(--line);
+  }
+  input[type=range]:focus-visible { outline: none; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--accent); }
+
+  /* Gradient presets: a swatch grid, like Tessera's glyph tiles */
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .preset-btn {
+    aspect-ratio: 1; border: 1px solid var(--line-soft); border-radius: 12px; padding: 0;
+    cursor: pointer; position: relative; overflow: hidden;
+    transition: border-color .15s, transform .15s;
+  }
+  .preset-btn:hover { transform: translateY(-1px); }
+  .preset-btn.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+  .seg { display: flex; gap: 3px; padding: 3px; border-radius: 99px; background: var(--field); margin-bottom: 14px; }
+  .seg button {
+    flex: 1; height: 26px; border: 0; border-radius: 99px; background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500; cursor: pointer; transition: background .15s, color .15s;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button.on { background: var(--raise); color: var(--ink); }
+
+  .colours { display: grid; gap: 4px; }
+  .colour {
+    display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 12px; cursor: pointer;
+  }
+  .colour:hover { background: rgba(255,255,255,.03); }
+  .colour.off { opacity: .35; pointer-events: none; }
+  .colour input[type=color] {
+    width: 28px; height: 28px; border: 0; border-radius: 50%; padding: 0; background: none; cursor: pointer; overflow: hidden;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .colour input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .colour input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  .colour input[type=color]::-moz-color-swatch { border: 0; border-radius: 50%; }
+  .colour .lbl { font-size: 13px; font-weight: 500; }
+  .colour code { margin-left: auto; font: 11.5px var(--mono); color: var(--muted); text-transform: uppercase; }
+
+  .toggle { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .toggle:hover { background: rgba(255,255,255,.03); }
+  .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .toggle .sw { width: 30px; height: 18px; border-radius: 99px; background: var(--line); position: relative; transition: background .15s; flex: 0 0 auto; }
+  .toggle .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+  .toggle input:checked + .sw { background: var(--accent); }
+  .toggle input:checked + .sw::after { transform: translateX(12px); background: var(--on-accent); }
+  .toggle input:focus-visible + .sw { box-shadow: 0 0 0 2px var(--accent); }
+
+  .hint { font-size: 11.5px; color: var(--muted); margin: 6px 10px 0; line-height: 1.45; }
+  .hint code { font-family: var(--mono); font-size: 10.5px; }
+
+  /* Image drop zone */
+  .drop {
+    display: grid; justify-items: center; gap: 2px; text-align: center;
+    padding: 22px 14px; border-radius: 14px; cursor: pointer;
+    border: 1px dashed var(--line); background: rgba(255,255,255,.02); color: var(--muted);
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: rgba(185,173,255,.06); color: var(--ink); }
+  .drop svg.i { width: 20px; height: 20px; margin-bottom: 6px; }
+  .drop b { font-size: 13px; font-weight: 500; color: var(--ink); }
+  .drop span { font-size: 11.5px; }
+  .file-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 12px;
+    border-radius: 12px; background: var(--raise);
+  }
+  .file-row code { flex: 1; min-width: 0; font: 11.5px var(--mono); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-row .btn { height: 28px; padding: 0 10px; font-size: 12px; }
+
+  /* Seed card pinned to the bottom, like an account block */
+  .seed-card {
+    margin: 0 12px 12px; padding: 14px; border-radius: 18px;
+    background: rgba(255,255,255,.03); border: 1px solid var(--line-soft);
+  }
+  .seed-card .ctl { margin-bottom: 10px; }
+  .seed-card .ctl-head label { display: flex; align-items: center; gap: 8px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    height: 34px; padding: 0 14px; border-radius: 99px; cursor: pointer; font-size: 12.5px; font-weight: 500;
+    transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: var(--raise); }
+  .btn:focus-visible, .chip:focus-visible, .icon-btn:focus-visible, .preset-btn:focus-visible, .drop:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.block { width: 100%; }
+  .btn.small { height: 30px; padding: 0 12px; font-size: 12px; margin-top: 6px; }
+
+  /* ---------- Work card ---------- */
+  .card {
+    grid-column: 2; grid-row: 1;
+    margin: 10px 10px 10px 0;
+    background: var(--card);
+    border: 1px solid var(--line-soft);
+    border-radius: 20px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 20px 60px rgba(0,0,0,.35);
+    display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+  }
+  body.collapsed .card { margin-left: 10px; }
+
+  .crumbs {
+    margin: 12px 12px 0; padding: 0 8px 0 10px; height: 52px;
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--line-soft); border-radius: 14px;
+  }
+  .icon-btn {
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px;
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--raise); color: var(--ink); }
+  .crumbs .actions { margin-left: auto; display: flex; gap: 6px; }
+
+  .titlebar { display: flex; align-items: center; gap: 18px; padding: 22px 28px 18px; flex-wrap: wrap; }
+  .titlebar h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .titlebar h2 small { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 4px; letter-spacing: 0; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips + .chips { margin-left: 6px; padding-left: 18px; border-left: 1px solid var(--line-soft); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px;
+    border-radius: 99px; border: 0; background: var(--raise); color: var(--muted);
+    font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background .15s, color .15s;
+  }
+  .chip:hover { color: var(--ink); }
+  .chip .tick { display: none; width: 15px; height: 15px; }
+  .chip.on { background: var(--ink); color: var(--on-accent); padding-left: 10px; }
+  .chip.on .tick { display: block; }
+
+  .stage {
+    position: relative; flex: 1; min-height: 0;
+    border-top: 1px solid var(--line-soft);
+    background:
+      linear-gradient(var(--line-soft) 1px, transparent 1px) 0 0 / 100% 80px,
+      linear-gradient(90deg, var(--line-soft) 1px, transparent 1px) 0 0 / 160px 100%;
+    background-color: #151612;
+    transition: background-color .15s;
+  }
+  .stage.over { background-color: #1b1c24; }
+  .stage.over::after {
+    content: "Drop image to use it as the source";
+    position: absolute; inset: 20px; display: grid; place-items: center; pointer-events: none;
+    border: 1px dashed var(--accent); border-radius: 16px; color: var(--accent); font-weight: 500;
+  }
+  .canvas-wrap {
+    position: absolute; inset: 36px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .canvas-wrap canvas {
+    display: block; max-width: 100%; max-height: 100%;
+    width: auto; height: auto; aspect-ratio: var(--ar, 1);
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 24px 70px rgba(0,0,0,.6);
+  }
+
+  .toast {
+    position: fixed; top: 24px; left: 50%; transform: translate(-50%, -6px);
+    background: var(--accent); color: var(--on-accent); padding: 8px 16px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+    opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 10;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Narrow viewports: stack the panel above the card ---------- */
+  @media (max-width: 860px) {
+    body { height: auto; overflow: auto; padding: 8px; }
+    .shell { display: block; height: auto; border-radius: 22px; }
+    body.collapsed .panel { display: none; }
+    .scroll { overflow: visible; }
+    .card { margin: 8px; min-height: 80vh; }
+    body.collapsed .card { margin-left: 8px; }
+    .crumbs .actions .btn span { display: none; }
+    .crumbs .actions .btn { padding: 0 10px; }
+    .titlebar { padding: 18px 16px 14px; }
+    .chips + .chips { margin-left: 0; padding-left: 0; border-left: 0; }
+    .canvas-wrap { position: relative; inset: auto; padding: 16px; min-height: 60vh; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M9.5 4v16"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="m8 12.3 2.7 2.7L16 9.6" stroke="var(--ink)" stroke-width="2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4.5v11M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M4 7h3.5c4.5 0 4.5 10 9 10H20M4 17h3.5c1.6 0 2.6-1.2 3.4-2.8M13.1 9.8C13.9 8.2 14.9 7 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></symbol>
+  <symbol id="i-seed" viewBox="0 0 24 24"><path d="M12 20v-7M12 13c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5ZM12 13C12 9.5 9.5 7 6 7c0 3.5 2.5 6 6 6Z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5L20 17"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="panel" aria-label="Fluting controls">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 16 16"><g fill="currentColor"><rect x="1.5" y="2" width="3.2" height="12" rx="1.6"/><rect x="6.4" y="2" width="3.2" height="12" rx="1.6"/><rect x="11.3" y="2" width="3.2" height="12" rx="1.6"/></g></svg></div>
+      <div><b>Stria</b><span>Fluted glass for images and gradients</span></div>
+    </div>
+
+    <div class="scroll">
+      <!-- Source: gradient -->
+      <div class="group" id="gradientGroup">
+        <span class="title">Gradient</span>
+        <div class="swatches" id="presetSwatches"></div>
+        <div class="seg" id="gtype" role="group" aria-label="Gradient type" style="margin-top:10px">
+          <button data-type="linear" class="on">Linear</button>
+          <button data-type="radial">Radial</button>
+          <button data-type="conic">Conic</button>
+        </div>
+        <div class="ctl" id="angleRow">
+          <div class="ctl-head"><label for="angle">Angle</label><input type="number" class="val" id="angleV" aria-label="Angle value"></div>
+          <input type="range" id="angle" min="0" max="360" value="35">
+        </div>
+        <div class="colours">
+          <label class="colour"><input type="color" id="ca" value="#ff8f5a"><span class="lbl">Start</span><code id="caHex">#ff8f5a</code></label>
+          <label class="colour" id="midRow"><input type="color" id="cc" value="#b347d9"><span class="lbl">Middle</span><code id="ccHex">#b347d9</code></label>
+          <label class="colour"><input type="color" id="cb" value="#1b1740"><span class="lbl">End</span><code id="cbHex">#1b1740</code></label>
+          <label class="toggle">Middle stop<input type="checkbox" id="useC" checked><span class="sw" aria-hidden="true"></span></label>
+        </div>
+      </div>
+
+      <!-- Source: image -->
+      <div class="group" id="imageGroup">
+        <span class="title">Image</span>
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an image">
+          <svg class="i"><use href="#i-image"/></svg>
+          <b>Drop an image</b>
+          <span>or click to browse. Pasting works too.</span>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <div class="file-row" id="fileRow" hidden>
+          <code id="fileName"></code>
+          <button class="btn" id="clearImg">Clear</button>
+        </div>
+        <div class="colours" style="margin-top:8px">
+          <label class="toggle">Fit inside<input type="checkbox" id="contain"><span class="sw" aria-hidden="true"></span></label>
+          <label class="colour off" id="groundRow"><input type="color" id="ground" value="#000000"><span class="lbl">Ground</span><code id="groundHex">#000000</code></label>
+        </div>
+        <button class="btn small block" id="useSize"><svg class="i"><use href="#i-fit"/></svg>Match image size</button>
+        <div class="hint">Images stay in your browser. Nothing is uploaded.</div>
+      </div>
+
+      <div class="group">
+        <span class="title">Flutes</span>
+        <div class="ctl">
+          <div class="ctl-head"><label for="pitch">Pitch</label><input type="number" class="val" id="pitchV" aria-label="Pitch value"></div>
+          <input type="range" id="pitch" min="6" max="240" value="36">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="gap">Fillet</label><input type="number" class="val" id="gapV" aria-label="Fillet value"></div>
+          <input type="range" id="gap" min="0" max="40" value="6">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="curve">Curvature</label><input type="number" class="val" id="curveV" aria-label="Curvature value"></div>
+          <input type="range" id="curve" min="0" max="100" value="70">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="refr">Refraction</label><input type="number" class="val" id="refrV" aria-label="Refraction value"></div>
+          <input type="range" id="refr" min="0" max="100" value="45">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="offset">Offset</label><input type="number" class="val" id="offsetV" aria-label="Offset value"></div>
+          <input type="range" id="offset" min="0" max="100" value="0">
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="title">Light</span>
+        <div class="ctl">
+          <div class="ctl-head"><label for="light">Angle</label><input type="number" class="val" id="lightV" aria-label="Light angle value"></div>
+          <input type="range" id="light" min="-80" max="80" value="20">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="highlight">Highlight</label><input type="number" class="val" id="highlightV" aria-label="Highlight value"></div>
+          <input type="range" id="highlight" min="0" max="100" value="55">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="shadow">Shadow</label><input type="number" class="val" id="shadowV" aria-label="Shadow value"></div>
+          <input type="range" id="shadow" min="0" max="100" value="45">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="gloss">Gloss</label><input type="number" class="val" id="glossV" aria-label="Gloss value"></div>
+          <input type="range" id="gloss" min="0" max="100" value="60">
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="title">Finish</span>
+        <div class="ctl">
+          <div class="ctl-head"><label for="frost">Frost</label><input type="number" class="val" id="frostV" aria-label="Frost value"></div>
+          <input type="range" id="frost" min="0" max="40" value="0">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="grain">Grain</label><input type="number" class="val" id="grainV" aria-label="Grain value"></div>
+          <input type="range" id="grain" min="0" max="100" value="0">
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="title">Canvas</span>
+        <div class="ctl">
+          <div class="ctl-head"><label for="cw">Width</label><input type="number" class="val" id="cwV" aria-label="Width value"></div>
+          <input type="range" id="cw" min="300" max="1600" value="720" step="20">
+        </div>
+        <div class="ctl">
+          <div class="ctl-head"><label for="ch">Height</label><input type="number" class="val" id="chV" aria-label="Height value"></div>
+          <input type="range" id="ch" min="300" max="1600" value="720" step="20">
+        </div>
+      </div>
+    </div>
+
+    <div class="seed-card">
+      <div class="ctl">
+        <div class="ctl-head"><label for="seed"><svg class="i"><use href="#i-seed"/></svg>Seed</label><input type="number" class="val" id="seedV" aria-label="Seed value"></div>
+        <input type="range" id="seed" min="1" max="9999" value="42">
+      </div>
+      <button class="btn primary block" id="shuffle"><svg class="i"><use href="#i-shuffle"/></svg>Shuffle flutes</button>
+    </div>
+  </aside>
+
+  <main class="card">
+    <div class="crumbs">
+      <button class="icon-btn" id="togglePanel" aria-label="Toggle controls panel" aria-expanded="true"><svg class="i"><use href="#i-panel"/></svg></button>
+      <div class="actions">
+        <button class="btn" id="copyPng" title="Copy PNG"><svg class="i"><use href="#i-copy"/></svg><span>Copy PNG</span></button>
+        <button class="btn" id="dlPng" title="Download PNG"><svg class="i"><use href="#i-down"/></svg><span>PNG</span></button>
+        <button class="btn" id="dlPng2" title="Download PNG at 2x"><svg class="i"><use href="#i-down"/></svg><span>PNG 2×</span></button>
+      </div>
+    </div>
+
+    <div class="titlebar">
+      <h2 id="dims">720 × 720<small>px</small></h2>
+      <div class="chips" id="sourceMode" role="group" aria-label="Source">
+        <button class="chip on" data-source="gradient"><svg class="tick"><use href="#i-tick"/></svg>Gradient</button>
+        <button class="chip" data-source="image"><svg class="tick"><use href="#i-tick"/></svg>Image</button>
+      </div>
+      <div class="chips" id="orientMode" role="group" aria-label="Orientation">
+        <button class="chip on" data-orient="vertical"><svg class="tick"><use href="#i-tick"/></svg>Vertical</button>
+        <button class="chip" data-orient="horizontal"><svg class="tick"><use href="#i-tick"/></svg>Horizontal</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="canvas-wrap" id="wrap"><canvas id="out" aria-label="Fluted preview"></canvas></div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------------------------------------------------------------
+   Gradient presets. Each carries a type, an angle and three stops
+   (start, middle, end). The middle stop is optional per preset.
+----------------------------------------------------------------*/
+const PRESETS = [
+  {name:"Dusk",   type:"linear", angle:35,  a:"#ff8f5a", c:"#b347d9", b:"#1b1740", useC:true},
+  {name:"Lagoon", type:"linear", angle:160, a:"#0bd3c8", c:"#1f6fe0", b:"#0a0f3d", useC:true},
+  {name:"Peach",  type:"linear", angle:90,  a:"#ffd6a5", c:"#ff8fa3", b:"#6a2c70", useC:true},
+  {name:"Ember",  type:"radial", angle:0,   a:"#ffe29a", c:"#ff5e3a", b:"#2b0a12", useC:true},
+  {name:"Mint",   type:"linear", angle:120, a:"#d9ffe3", c:"#4bd1a0", b:"#0d3b36", useC:true},
+  {name:"Mono",   type:"linear", angle:180, a:"#f5f5f0", c:"#8a8a86", b:"#121212", useC:false},
+  {name:"Aurora", type:"conic",  angle:200, a:"#46f0b0", c:"#5a3cff", b:"#ff5ea8", useC:true},
+  {name:"Sand",   type:"linear", angle:60,  a:"#f7e7c6", c:"#cfa27a", b:"#4a3024", useC:true},
+  {name:"Neon",   type:"linear", angle:270, a:"#c6f732", c:"#12130f", b:"#b9adff", useC:true},
+  {name:"Rose",   type:"radial", angle:0,   a:"#fff0f3", c:"#e8739a", b:"#3a1030", useC:true},
+];
+
+/* ---------------- Seeded RNG ------------------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* -------------------------- State ---------------------------- */
+const S = {
+  source: "gradient", orient: "vertical",
+  gtype: "linear", angle: 35, ca: "#ff8f5a", cc: "#b347d9", cb: "#1b1740", useC: true,
+  img: null, imgName: "", imgId: 0, contain: false, ground: "#000000",
+  pitch: 36, gap: 6, curve: 70, refr: 45, offset: 0,
+  light: 20, highlight: 55, shadow: 45, gloss: 60,
+  frost: 0, grain: 0,
+  cw: 720, ch: 720,
+  seed: 42,
+};
+
+/* ----------------------- Preset swatches --------------------- */
+function cssGradient(p){
+  const stops = p.useC ? `${p.a}, ${p.c}, ${p.b}` : `${p.a}, ${p.b}`;
+  if(p.type==="radial") return `radial-gradient(circle at 50% 50%, ${stops})`;
+  if(p.type==="conic")  return `conic-gradient(from ${p.angle}deg at 50% 50%, ${stops})`;
+  return `linear-gradient(${p.angle}deg, ${stops})`;
+}
+function currentMatchesPreset(p){
+  return p.type===S.gtype && p.angle===S.angle && p.a===S.ca && p.b===S.cb && p.useC===S.useC && (!p.useC || p.c===S.cc);
+}
+const swatchEl = document.getElementById("presetSwatches");
+function renderSwatches(){
+  swatchEl.innerHTML = "";
+  PRESETS.forEach(p=>{
+    const b=document.createElement("button");
+    b.className="preset-btn"+(currentMatchesPreset(p)?" on":"");
+    b.setAttribute("aria-label", p.name); b.title=p.name;
+    b.style.background=cssGradient(p);
+    b.onclick=()=>{ applyPreset(p); };
+    swatchEl.appendChild(b);
+  });
+}
+function applyPreset(p){
+  S.gtype=p.type; S.ca=p.a; S.cc=p.c; S.cb=p.b; S.useC=p.useC;
+  setRange("angle", p.angle);
+  setColour("ca", p.a); setColour("cc", p.c); setColour("cb", p.b);
+  document.getElementById("useC").checked=p.useC;
+  document.getElementById("midRow").classList.toggle("off", !p.useC);
+  syncGtype(); renderSwatches(); render();
+}
+
+/* ------------------------ Source bitmap ---------------------- */
+let srcCache = { key:"", data:null };
+function sourceKey(W,H,scale){
+  return [S.source,S.gtype,S.angle,S.ca,S.cc,S.cb,S.useC,S.imgId,S.contain,S.ground,W,H,S.frost,scale].join("|");
+}
+function paintGradient(ctx,W,H){
+  const a=S.angle*Math.PI/180, cx=W/2, cy=H/2;
+  let g;
+  if(S.gtype==="radial"){
+    g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.hypot(W,H)/2);
+  } else if(S.gtype==="conic" && ctx.createConicGradient){
+    g=ctx.createConicGradient(a-Math.PI/2,cx,cy);
+  } else {
+    // CSS angle semantics: 0deg points up, 90deg points right
+    const dx=Math.sin(a), dy=-Math.cos(a);
+    const len=Math.abs(W*dx)+Math.abs(H*dy);
+    g=ctx.createLinearGradient(cx-dx*len/2, cy-dy*len/2, cx+dx*len/2, cy+dy*len/2);
+  }
+  g.addColorStop(0,S.ca);
+  if(S.useC) g.addColorStop(0.5,S.cc);
+  g.addColorStop(1,S.cb);
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+}
+function paintImage(ctx,W,H){
+  const img=S.img, iw=img.naturalWidth, ih=img.naturalHeight;
+  ctx.fillStyle=S.ground; ctx.fillRect(0,0,W,H);
+  const s = S.contain ? Math.min(W/iw,H/ih) : Math.max(W/iw,H/ih);
+  const dw=iw*s, dh=ih*s;
+  ctx.imageSmoothingQuality="high";
+  ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
+}
+function getSource(W,H,scale){
+  const key=sourceKey(W,H,scale);
+  if(srcCache.key===key) return srcCache.data;
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const ctx=cv.getContext("2d",{willReadFrequently:true});
+  if(S.source==="image" && S.img) paintImage(ctx,W,H); else paintGradient(ctx,W,H);
+  let data=ctx.getImageData(0,0,W,H).data;
+  const r=Math.round(S.frost*scale);
+  if(r>0) data=boxBlur(data,W,H,r);
+  srcCache={key,data};
+  return data;
+}
+
+/* ------------- Frost: two-pass separable box blur ------------ */
+function boxBlur(data,W,H,r){
+  const tmp=new Uint8ClampedArray(data.length);
+  let a=data, b=tmp;
+  for(let pass=0;pass<2;pass++){ blurH(a,b,W,H,r); blurV(b,a,W,H,r); }
+  return a;
+}
+function blurH(src,dst,W,H,r){
+  const div=2*r+1;
+  for(let y=0;y<H;y++){
+    const row=y*W; let sr=0,sg=0,sb=0;
+    for(let x=-r;x<=r;x++){ const i=(row+Math.min(W-1,Math.max(0,x)))*4; sr+=src[i];sg+=src[i+1];sb+=src[i+2]; }
+    for(let x=0;x<W;x++){
+      const o=(row+x)*4; dst[o]=sr/div; dst[o+1]=sg/div; dst[o+2]=sb/div; dst[o+3]=255;
+      const ia=(row+Math.min(W-1,x+r+1))*4, ir=(row+Math.max(0,x-r))*4;
+      sr+=src[ia]-src[ir]; sg+=src[ia+1]-src[ir+1]; sb+=src[ia+2]-src[ir+2];
+    }
+  }
+}
+function blurV(src,dst,W,H,r){
+  const div=2*r+1;
+  for(let x=0;x<W;x++){
+    let sr=0,sg=0,sb=0;
+    for(let y=-r;y<=r;y++){ const i=(Math.min(H-1,Math.max(0,y))*W+x)*4; sr+=src[i];sg+=src[i+1];sb+=src[i+2]; }
+    for(let y=0;y<H;y++){
+      const o=(y*W+x)*4; dst[o]=sr/div; dst[o+1]=sg/div; dst[o+2]=sb/div; dst[o+3]=255;
+      const ia=(Math.min(H-1,y+r+1)*W+x)*4, ir=(Math.max(0,y-r)*W+x)*4;
+      sr+=src[ia]-src[ir]; sg+=src[ia+1]-src[ir+1]; sb+=src[ia+2]-src[ir+2];
+    }
+  }
+}
+
+/* ---------------------------------------------------------------
+   Flute lookup. Everything about a rib depends only on the position
+   across the ribs, so refraction and lighting are solved once per
+   column (or row) and reused for every pixel along the rib.
+
+   Each rib is a cylindrical lens of normalised radius rho (1 = a
+   half-cylinder, larger = flatter). Snell's law bends the view ray
+   toward the rib centre; the Refraction slider scales how far the
+   displaced ray travels before it meets the source, so low values
+   gently squeeze and high values flip each rib into an inverted
+   compressed strip, like real reeded glass.
+----------------------------------------------------------------*/
+function fluteLUT(L,P){
+  const s0=new Int32Array(L), s1=new Int32Array(L), sf=new Float32Array(L), mul=new Float32Array(L), add=new Float32Array(L);
+  const gapFrac=S.gap/100;                              // fillet as a fraction of the pitch
+  const rho=1+Math.pow(1-S.curve/100,2)*6;              // 1 (round) .. 7 (flat)
+  const eta=1.5;                                        // glass
+  const phi=S.light*Math.PI/180;
+  const lx=Math.sin(phi), ly=Math.cos(phi);
+  let hx=lx, hy=ly+1; const hl=Math.hypot(hx,hy); hx/=hl; hy/=hl;   // half vector (view = straight on)
+  const expo=4*Math.pow(2,S.gloss/20);
+  const R=Math.pow(S.refr/100,1.4);
+  const off=S.offset/100*P;
+  const edgeDark=1-S.shadow/100*0.8;
+  for(let i=0;i<L;i++){
+    const local=(((i+0.5+off)%P)+P)%P/P;                // 0..1 across one rib
+    const u=local*2-1;                                  // -1..1
+    let m,a,disp;
+    if(gapFrac>0 && Math.abs(u)>1-gapFrac){
+      m=edgeDark; a=0; disp=0;
+    } else {
+      const uu=u/(1-gapFrac);
+      const theta=Math.asin(Math.max(-1,Math.min(1,uu/rho)));
+      const nx=Math.sin(theta), ny=Math.cos(theta);
+      const diff=Math.max(0,nx*lx+ny*ly);
+      const spec=Math.pow(Math.max(0,nx*hx+ny*hy),expo);
+      m=1-S.shadow/100*(1-diff);
+      a=S.highlight/100*spec;
+      const thg=Math.asin(Math.sin(theta)/eta);          // inside the glass
+      const d=theta-thg;                                 // deviation inside
+      const dOut=Math.asin(Math.min(0.995,eta*Math.sin(d)));  // after the flat back face
+      disp=-R*P*(0.4*Math.tan(d)+Math.tan(dOut));
+    }
+    let sx=i+disp;
+    if(sx<0) sx=-sx;
+    if(sx>L-1) sx=2*(L-1)-sx;
+    sx=Math.max(0,Math.min(L-1,sx));
+    const f=Math.floor(sx);
+    s0[i]=f; s1[i]=Math.min(L-1,f+1); sf[i]=sx-f; mul[i]=m; add[i]=a*255;
+  }
+  return {s0,s1,sf,mul,add};
+}
+
+function compose(src,W,H,scale){
+  const out=new Uint8ClampedArray(W*H*4);
+  const vertical=S.orient==="vertical";
+  const P=Math.max(2,S.pitch*scale);
+  const {s0,s1,sf,mul,add}=fluteLUT(vertical?W:H,P);
+  const grain=S.grain/100*56;
+  const rnd=grain>0?mulberry32(S.seed):null;
+  if(vertical){
+    for(let y=0;y<H;y++){
+      const row=y*W;
+      for(let x=0;x<W;x++){
+        const i0=(row+s0[x])*4, i1=(row+s1[x])*4, f=sf[x], m=mul[x], a=add[x], o=(row+x)*4;
+        const n=rnd?(rnd()-0.5)*grain:0;
+        out[o]  =(src[i0]  +(src[i1]  -src[i0]  )*f)*m+a+n;
+        out[o+1]=(src[i0+1]+(src[i1+1]-src[i0+1])*f)*m+a+n;
+        out[o+2]=(src[i0+2]+(src[i1+2]-src[i0+2])*f)*m+a+n;
+        out[o+3]=255;
+      }
+    }
+  } else {
+    for(let y=0;y<H;y++){
+      const r0=s0[y]*W, r1=s1[y]*W, f=sf[y], m=mul[y], a=add[y], row=y*W;
+      for(let x=0;x<W;x++){
+        const i0=(r0+x)*4, i1=(r1+x)*4, o=(row+x)*4;
+        const n=rnd?(rnd()-0.5)*grain:0;
+        out[o]  =(src[i0]  +(src[i1]  -src[i0]  )*f)*m+a+n;
+        out[o+1]=(src[i0+1]+(src[i1+1]-src[i0+1])*f)*m+a+n;
+        out[o+2]=(src[i0+2]+(src[i1+2]-src[i0+2])*f)*m+a+n;
+        out[o+3]=255;
+      }
+    }
+  }
+  return out;
+}
+
+function renderTo(canvas,scale){
+  const W=Math.round(S.cw*scale), H=Math.round(S.ch*scale);
+  const src=getSource(W,H,scale);
+  const out=compose(src,W,H,scale);
+  canvas.width=W; canvas.height=H;
+  canvas.getContext("2d").putImageData(new ImageData(out,W,H),0,0);
+}
+
+/* --------------------------- Render -------------------------- */
+const outCanvas=document.getElementById("out");
+const wrap=document.getElementById("wrap");
+const ranges=[...document.querySelectorAll("input[type=range]")];
+let pending=false;
+function render(){
+  if(pending) return; pending=true;
+  requestAnimationFrame(()=>{
+    pending=false;
+    renderTo(outCanvas,1);
+    wrap.style.setProperty("--ar", S.cw/S.ch);
+    ranges.forEach(r=>r.style.setProperty("--p", ((r.value-r.min)/(r.max-r.min)*100)+"%"));
+    document.getElementById("dims").innerHTML=`${S.cw} × ${S.ch}<small>px</small>`;
+  });
+}
+
+/* --------------------- Control wiring ------------------------ */
+function bindRange(id, key, after){
+  const el=document.getElementById(id), out=document.getElementById(id+"V");
+  out.min=el.min; out.max=el.max; out.step=el.step||"1";
+  const clamp=v=>Math.min(+el.max, Math.max(+el.min, v));
+  const apply=v=>{ S[key]=v; if(after) after(); render(); };
+  el.addEventListener("input",()=>{ out.value=el.value; apply(+el.value); });
+  out.addEventListener("input",()=>{
+    const v=parseFloat(out.value);
+    if(isNaN(v)) return;
+    const c=clamp(v); el.value=c; apply(c);
+  });
+  out.addEventListener("change",()=>{
+    const v=parseFloat(out.value);
+    const c=isNaN(v) ? +el.value : clamp(v);
+    out.value=c; el.value=c; apply(c);
+  });
+  out.value=el.value; apply(+el.value);
+}
+function setRange(id, v){
+  const el=document.getElementById(id), out=document.getElementById(id+"V");
+  el.value=v; out.value=v; el.dispatchEvent(new Event("input"));
+}
+function setColour(id, hex){
+  document.getElementById(id).value=hex;
+  document.getElementById(id+"Hex").textContent=hex;
+}
+bindRange("angle","angle",renderSwatches);
+bindRange("pitch","pitch");
+bindRange("gap","gap");
+bindRange("curve","curve");
+bindRange("refr","refr");
+bindRange("offset","offset");
+bindRange("light","light");
+bindRange("highlight","highlight");
+bindRange("shadow","shadow");
+bindRange("gloss","gloss");
+bindRange("frost","frost");
+bindRange("grain","grain");
+bindRange("cw","cw");
+bindRange("ch","ch");
+bindRange("seed","seed");
+
+["ca","cb","cc","ground"].forEach(id=>{
+  document.getElementById(id).addEventListener("input",e=>{
+    S[id]=e.target.value; document.getElementById(id+"Hex").textContent=S[id];
+    renderSwatches(); render();
+  });
+});
+document.getElementById("useC").addEventListener("change",e=>{
+  S.useC=e.target.checked;
+  document.getElementById("midRow").classList.toggle("off", !S.useC);
+  renderSwatches(); render();
+});
+document.getElementById("contain").addEventListener("change",e=>{
+  S.contain=e.target.checked;
+  document.getElementById("groundRow").classList.toggle("off", !S.contain);
+  render();
+});
+
+function syncGtype(){
+  document.querySelectorAll("#gtype button").forEach(b=>{
+    const on=b.dataset.type===S.gtype;
+    b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on));
+  });
+  document.getElementById("angleRow").style.display = S.gtype==="radial" ? "none" : "";
+}
+document.querySelectorAll("#gtype button").forEach(b=>{
+  b.onclick=()=>{ S.gtype=b.dataset.type; syncGtype(); renderSwatches(); render(); };
+});
+syncGtype();
+
+const toggleBtn=document.getElementById("togglePanel");
+toggleBtn.onclick=()=>{
+  const collapsed=document.body.classList.toggle("collapsed");
+  toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+};
+
+/* Source + orientation chips */
+function setSource(mode){
+  S.source=mode;
+  document.querySelectorAll("#sourceMode button").forEach(b=>{
+    const on=b.dataset.source===mode;
+    b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on));
+  });
+  document.getElementById("gradientGroup").style.display = mode==="gradient" ? "" : "none";
+  document.getElementById("imageGroup").style.display    = mode==="image" ? "" : "none";
+  render();
+}
+document.querySelectorAll("#sourceMode button").forEach(b=>{ b.onclick=()=>setSource(b.dataset.source); });
+document.querySelectorAll("#orientMode button").forEach(b=>{
+  b.setAttribute("aria-pressed", String(b.classList.contains("on")));
+  b.onclick=()=>{
+    document.querySelectorAll("#orientMode button").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false");});
+    b.classList.add("on"); b.setAttribute("aria-pressed","true"); S.orient=b.dataset.orient; render();
+  };
+});
+
+/* ------------------------ Image loading ---------------------- */
+const drop=document.getElementById("drop"), fileIn=document.getElementById("file"), stage=document.getElementById("stage");
+function loadImageFile(file){
+  if(!file || !file.type.startsWith("image/")) { flash("That is not an image"); return; }
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.onload=()=>{
+    S.img=img; S.imgName=file.name||"pasted image"; S.imgId++;
+    document.getElementById("fileName").textContent=`${S.imgName} · ${img.naturalWidth}×${img.naturalHeight}`;
+    document.getElementById("fileRow").hidden=false;
+    drop.style.display="none";
+    setSource("image");
+  };
+  img.onerror=()=>{ flash("Could not read that image"); URL.revokeObjectURL(url); };
+  img.src=url;
+}
+drop.onclick=()=>fileIn.click();
+drop.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fileIn.click(); } };
+fileIn.onchange=()=>{ loadImageFile(fileIn.files[0]); fileIn.value=""; };
+document.getElementById("clearImg").onclick=()=>{
+  if(S.img && S.img.src.startsWith("blob:")) URL.revokeObjectURL(S.img.src);
+  S.img=null; S.imgName=""; S.imgId++;
+  document.getElementById("fileRow").hidden=true; drop.style.display="";
+  setSource("gradient");
+};
+document.getElementById("useSize").onclick=()=>{
+  if(!S.img){ flash("Load an image first"); return; }
+  let w=S.img.naturalWidth, h=S.img.naturalHeight;
+  const k=Math.min(1, 1600/Math.max(w,h));
+  w=Math.round(w*k/20)*20; h=Math.round(h*k/20)*20;
+  setRange("cw", Math.max(300,w)); setRange("ch", Math.max(300,h));
+};
+[drop, stage].forEach(zone=>{
+  zone.addEventListener("dragover",e=>{ e.preventDefault(); zone.classList.add("over"); });
+  zone.addEventListener("dragleave",()=>zone.classList.remove("over"));
+  zone.addEventListener("drop",e=>{
+    e.preventDefault(); zone.classList.remove("over");
+    const f=[...e.dataTransfer.files].find(f=>f.type.startsWith("image/"));
+    if(f) loadImageFile(f);
+  });
+});
+document.addEventListener("paste",e=>{
+  const item=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));
+  if(item){ e.preventDefault(); loadImageFile(item.getAsFile()); }
+});
+
+/* ------------------------- Shuffle --------------------------- */
+document.getElementById("shuffle").onclick=()=>{
+  const s=Math.floor(Math.random()*9999)+1;
+  const r=mulberry32(s);
+  const pick=(lo,hi,step=1)=>Math.round((lo+r()*(hi-lo))/step)*step;
+  setRange("seed", s);
+  setRange("pitch", pick(16,110));
+  setRange("gap", pick(0,16));
+  setRange("curve", pick(30,100));
+  setRange("refr", pick(10,90));
+  setRange("light", pick(-50,50));
+  setRange("highlight", pick(25,85));
+  setRange("shadow", pick(25,70));
+  setRange("gloss", pick(20,90));
+};
+
+/* --------------------------- Export -------------------------- */
+const toast=document.getElementById("toast");
+function flash(msg){toast.textContent=msg;toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),1400);}
+function download(name, blob){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function toBlob(canvas){ return new Promise(res=>canvas.toBlob(res,"image/png")); }
+
+document.getElementById("copyPng").onclick=async()=>{
+  try{
+    await navigator.clipboard.write([new ClipboardItem({"image/png": toBlob(outCanvas)})]);
+    flash("PNG copied");
+  } catch { flash("Copy failed"); }
+};
+document.getElementById("dlPng").onclick=async()=>{
+  download("fluted.png", await toBlob(outCanvas)); flash("PNG downloaded");
+};
+document.getElementById("dlPng2").onclick=async()=>{
+  const cv=document.createElement("canvas");
+  renderTo(cv,2);
+  download("fluted@2x.png", await toBlob(cv)); flash("PNG 2× downloaded");
+};
+
+/* --------------------------- Init ---------------------------- */
+renderSwatches();
+setSource("gradient");
+</script>
+</body>
+</html>
